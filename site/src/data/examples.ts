@@ -125,6 +125,17 @@ const mobileOnlyCss = `#collections {
   }
 }`;
 
+const maxDotsCss = `/* One slide and a peek on phones, more from the small breakpoint up. */
+#max-dots {
+  --aero-slides-per-view: 1.3;
+  --aero-slide-gap: 12px;
+}
+@media (min-width: 640px) {
+  #max-dots {
+    --aero-slides-per-view: 2.5;
+  }
+}`;
+
 const announcementCss = `/* A vertical slider is as tall as its viewport: one line of text here. */
 #announcement .aero-slider__viewport {
   height: 2.75rem;
@@ -619,14 +630,14 @@ document.getElementById("swatches").addEventListener("click", (event) => {
 
   "ex-max-dots": {
     group: "controls",
-    title: "Many slides, few dots",
+    title: "Apple-style pagination dots",
     html: true,
+    css: maxDotsCss,
     sliders: [
       {
         id: "max-dots",
         label: "Many slides",
-        vars: { "--aero-slides-per-view": "2.5", "--aero-slide-gap": "12px" },
-        config: { maxDots: 5 },
+        config: { maxDots: 7 },
         nav: true,
         dots: true,
         slides: numbered(12),
