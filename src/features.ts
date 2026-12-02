@@ -44,7 +44,7 @@ export function navigation(core: SliderCore) {
 export function pagination(core: SliderCore, windowing?: (core: SliderCore) => DotWindow) {
   const box = core.container.querySelector<HTMLElement>(".aero-slider__pagination");
   const template = box?.querySelector<HTMLElement>(".aero-slider__dot");
-  if (!box || !template) return { build() {}, measure() {}, refresh() {} };
+  if (!box || !template) return { build() {}, measure() {}, refresh() {}, follow() {} };
   return createPagination(core, box, template, windowing?.(core));
 }
 
@@ -58,12 +58,14 @@ function createPagination(
   const parent = template.parentNode!;
   const anchor = template.nextSibling;
   let dots: HTMLElement[] = [];
+  let progress: string[] = []; // each dot's --aero-dot-progress as last written
   const name = template.getAttribute("aria-label");
 
   function clear(): void {
     for (const dot of dots) dot.remove();
     dotWindow?.clear(box);
     dots = [];
+    progress = [];
   }
 
   function build(): void {
@@ -91,6 +93,24 @@ function createPagination(
   function measure(): void {
     dotWindow?.measure(box, dots);
     refresh();
+    follow(core.position());
+  }
+
+  /**
+   * Tells each dot how close the track is to its stop: --aero-dot-progress runs from 1 at rest on it
+   * to 0 a stop or more away, so a theme can size and colour dots to follow a swipe frame by frame.
+   */
+  function follow(position: number): void {
+    const at = core.stopAt(position);
+    const count = dots.length;
+    dotWindow?.follow(dots, at);
+    dots.forEach((dot, i) => {
+      const distance = Math.abs(i - at);
+      // On a loop the last dot leads back to the first. Without one, no dot is a stop from both.
+      const value = Math.max(0, 1 - Math.min(distance, count - distance));
+      if (progress[i] !== (progress[i] = value.toFixed(3)))
+        dot.style.setProperty("--aero-dot-progress", progress[i]!);
+    });
   }
 
   function refresh(): void {
@@ -119,7 +139,7 @@ function createPagination(
     parent.insertBefore(template, anchor);
   });
 
-  return { build, measure, refresh };
+  return { build, measure, refresh, follow };
 }
 
 // ── Keyboard ───────────────────────────────────────────────────────────

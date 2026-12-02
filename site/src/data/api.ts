@@ -506,6 +506,11 @@ export const controlStates: RefEntry[] = [
     description: "The dot for the current position.",
   },
   {
+    name: "--aero-dot-progress",
+    description:
+      "Set on each dot as the track moves: 1 at rest on its position, falling to 0 a position or more away. Size or colour a dot from it to follow a swipe frame by frame.",
+  },
+  {
     name: ":disabled",
     description:
       "Set on <code>aero-slider__nav--prev</code> or <code>--next</code> when it cannot go further. Never with <code>loop</code>.",
@@ -515,6 +520,12 @@ export const controlStates: RefEntry[] = [
     name: "aero-slider__dot--edge",
     description:
       "With <code>maxDots</code>: the outermost dot of the window when more dots lie beyond it. <code>aero-slider__dot--near-edge</code> marks the next one in, and <code>aero-slider__dot--hidden</code> the dots outside the window.",
+  },
+  {
+    extension: "scrollingDots",
+    name: "--aero-dot-depth",
+    description:
+      "With <code>maxDots</code>, set on each dot every scroll frame: how far inside the window it sits, from -1 outside it through 0 at its edge to 2 at full size. The library's CSS scales and fades dots by it, so the window's edges move with the swipe.",
   },
   {
     extension: "thumbnails",

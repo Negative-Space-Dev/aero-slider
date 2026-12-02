@@ -1,12 +1,16 @@
 import type { SliderCore } from "../slider.ts";
 
 // With maxDots set, the dots sit in a sliding track and only a window of them shows, iOS style.
-// The track does the sliding, so a theme is free to restyle and animate the dots themselves.
+// The window slides, and the dots at its edges shrink, with the slider's own scroll, frame by frame.
 
 export function scrollingDots(core: SliderCore) {
   const { config } = core;
   let dotTrack: HTMLElement | null = null;
   let dotPitch = 0; // distance between neighbouring dots; negative in RTL
+  let depths: string[] = []; // each dot's --aero-dot-depth as last written
+  /** The first dot the window shows: fractional while the track is between stops. */
+  const firstShown = (count: number, at: number) =>
+    Math.max(0, Math.min(at - Math.floor(config.maxDots / 2), count - config.maxDots));
 
   return {
     /** Puts more than maxDots dots in a sliding track; returns what goes in the pagination. */
@@ -21,6 +25,7 @@ export function scrollingDots(core: SliderCore) {
     clear(box: HTMLElement): void {
       dotTrack?.remove();
       dotTrack = null;
+      depths = [];
       box.classList.remove("aero-slider__pagination--scrolling");
       box.style.removeProperty("--pagination-width");
     },
@@ -30,26 +35,39 @@ export function scrollingDots(core: SliderCore) {
       const width = (config.maxDots - 1) * Math.abs(dotPitch) + dots[0]!.offsetWidth;
       box.style.setProperty("--pagination-width", `${width}px`);
     },
-    refresh(dots: HTMLElement[], current: number): void {
+    /** Slides the window to the track's live position `at`, a fractional stop (see stopAt). */
+    follow(dots: HTMLElement[], at: number): void {
       if (!dotTrack) return;
       const count = dots.length;
-      const { maxDots } = config;
-      const firstShown = Math.max(0, Math.min(current - Math.floor(maxDots / 2), count - maxDots));
-      dotTrack.style.setProperty("--track-offset", `${-firstShown * dotPitch}px`);
-      const hidden: HTMLElement[] = [];
+      const first = firstShown(count, at);
+      dotTrack.style.setProperty("--track-offset", `${-first * dotPitch}px`);
+      // How far inside the window each dot sits: -1 outside it, 0 its outermost dot, 1 the next one
+      // in, 2 full size. An edge with no dots beyond it grows back to full size as the window nears it.
+      const ease = (beyond: number) => 2 - 2 * Math.min(beyond, 1);
       dots.forEach((dot, i) => {
-        // How far inside the window the dot sits: -1 is outside it, 0 its outermost dot, 1 the next
-        // one in. A side of the window with no dots beyond it has no edge.
-        const slot = i - firstShown;
+        const slot = i - first;
         const depth = Math.min(
-          firstShown ? slot : 9,
-          firstShown < count - maxDots ? maxDots - 1 - slot : 9
+          slot + ease(first),
+          config.maxDots - 1 - slot + ease(count - config.maxDots - first)
         );
-        ["hidden", "edge", "near-edge"].forEach((size, at) =>
-          dot.classList.toggle(`aero-slider__dot--${size}`, at ? at === depth + 1 : depth < 0)
+        const value = Math.max(-1, Math.min(depth, 2)).toFixed(3);
+        if (depths[i] === value) return;
+        dot.style.setProperty("--aero-dot-depth", (depths[i] = value));
+        // The classes name the nearest whole size.
+        const size = Math.round(depth);
+        ["hidden", "edge", "near-edge"].forEach((name, k) =>
+          dot.classList.toggle(`aero-slider__dot--${name}`, k ? k === size + 1 : size < 0)
         );
-        if (depth < 0) hidden.push(dot);
-        else dot.inert = false;
+      });
+    },
+    /** Takes the dots outside the window the current stop shows out of the tab order. */
+    refresh(dots: HTMLElement[], current: number): void {
+      if (!dotTrack) return;
+      const first = firstShown(dots.length, current);
+      const hidden = dots.filter((dot, i) => {
+        const outside = i < first || i >= first + config.maxDots;
+        if (!outside) dot.inert = false;
+        return outside;
       });
       // A dot leaving the tab order hands focus to the current one, which must be focusable first:
       // End from the first dot lands on one that was outside the window a moment ago.

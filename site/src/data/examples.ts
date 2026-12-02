@@ -221,13 +221,9 @@ const styledCss = `#styled .aero-slider__nav--prev,
   width: 6px;
   height: 6px;
   border-radius: 3px;
-  background: #2d3036;
-  transition: width 0.2s, background-color 0.2s;
-}
-/* The slider marks the current position's dot. */
-#styled .aero-slider__dot--active::before {
-  width: 20px;
-  background: #6aa5ff;
+  /* 1 on the current position's dot, falling to 0 a position away, frame by frame as it scrolls. */
+  width: calc(6px + 14px * var(--aero-dot-progress, 0));
+  background: color-mix(in srgb, #6aa5ff calc(var(--aero-dot-progress, 0) * 100%), #2d3036);
 }`;
 
 const products: DemoSlide[] = [
@@ -638,7 +634,7 @@ document.getElementById("swatches").addEventListener("click", (event) => {
     ],
     notes: [
       "With more positions than <code>maxDots</code>, the dots sit in a window that slides to keep the active one in view.",
-      "Dots at the window's edges get <code>aero-slider__dot--edge</code> and <code>aero-slider__dot--near-edge</code>, which the library's CSS shrinks.",
+      "The window slides, and the dots at its edges shrink, with the track's scroll frame by frame. Each dot's <code>--aero-dot-depth</code> says how far inside the window it is: -1 outside, 0 at the edge, 2 full size. The library's CSS scales by it. The nearest whole size is also a class: <code>aero-slider__dot--edge</code>, <code>--near-edge</code> or <code>--hidden</code>.",
       "<code>0</code>, the default, shows every dot.",
     ],
   },
@@ -715,6 +711,8 @@ show(); // no slideChange fires for the starting slide`,
       "The viewport is <code>position: relative</code>, so arrows inside it can be placed with <code>position: absolute</code>.",
       "The slider sets <code>disabled</code> on an arrow that cannot go further, so <code>:disabled</code> styles the end state. With <code>loop</code> no arrow is ever disabled.",
       'The current dot gets <code>aero-slider__dot--active</code> and <code>aria-current="true"</code>.',
+      "Each dot's <code>--aero-dot-progress</code> is 1 while the track rests on its position and falls to 0 a position away. Sized from it, the dots grow and shrink with the swipe itself, with no transition to fall behind it.",
+      "Any property that takes a number can follow it, so dots that never change size work the same way. <code>opacity: calc(0.4 + 0.6 * var(--aero-dot-progress, 0))</code> fades them, and <code>color-mix()</code> as above blends their colour.",
       "Small dots are hard to tap. Make the button at least 24px wide and draw the dot inside it with <code>::before</code>, as here.",
       'Every class the slider sets is listed under <a href="#api-states">States in the API</a>.',
     ],

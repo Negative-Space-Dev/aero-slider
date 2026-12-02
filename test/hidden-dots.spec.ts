@@ -20,6 +20,8 @@ test("scrolling dots made while hidden match once shown", async ({ page }) => {
     window.sliders.hidden!.goTo(8, { instant: true });
     document.getElementById("wrap")!.hidden = false;
   });
+  // The window follows the track's scroll, a frame after the jump.
+  await expect.poll(async () => (await dotWindow(page, "shown")).offset).not.toBe("0px");
   const expected = await dotWindow(page, "shown");
   expect(expected.width).not.toBe("0px");
   await expect.poll(() => dotWindow(page, "hidden")).toEqual(expected);

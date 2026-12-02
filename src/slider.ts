@@ -114,6 +114,8 @@ export interface SliderCore {
   stop(): number;
   /** The first slide that rests on stop `n`. */
   slideOfStop(n: number): number;
+  /** Where `position` falls among the stops: 1.25 is a quarter of the way from stop 1 to stop 2. */
+  stopAt(position: number): number;
   loop(): boolean;
   next(): void;
   prev(): void;
@@ -475,6 +477,19 @@ export function createSlider(
     return stops[nearest] ?? 0;
   }
 
+  /** See SliderCore.stopAt. On a loop it wraps, so it runs from 0 up to the slide count. */
+  function stopAt(position: number): number {
+    const points = loop() ? snaps : stopPositions;
+    let i = 0;
+    while (i < points.length - 2 && position >= points[i + 1]!) i++;
+    const span = points[i + 1]! - points[i]!;
+    if (!(span > 0)) return 0;
+    // Within a pixel counts as on the stop: the browser rounds the offset it rests at.
+    const into = clamp(position - points[i]!, 0, span);
+    const at = i + (into > span - 1 ? 1 : into > 1 ? into / span : 0);
+    return loop() ? wrap(at - clonesBefore) : at;
+  }
+
   // The last stop at or before the slide. Stops ascend, so counting them finds it.
   const stopOf = (index: number) => stops.filter((slide) => slide <= index).length - 1;
 
@@ -583,13 +598,15 @@ export function createSlider(
   function onScroll(): void {
     forgetPosition();
     play?.scrolled();
-    if (!programmaticScroll && !scrollFrame) {
+    if (!scrollFrame) {
       scrollFrame = requestAnimationFrame(() => {
         scrollFrame = 0;
-        // A goTo() since this frame was queued (a drag's release) has already set the index. A
-        // resize can clamp the offset before the observer re-measures; relayout() places it then.
-        if (programmaticScroll || extentChanged()) return;
+        // A resize can clamp the offset before the observer re-measures; relayout() places it then.
+        if (extentChanged()) return;
         const position = scrollPosition();
+        dots.follow(position);
+        // A goTo() since this frame was queued (a drag's release) has already set the index.
+        if (programmaticScroll) return;
         // Several slides can share a stop; a scroll that stays on it keeps the one that was asked for.
         if (loop() || Math.abs(position - stopPositions[stopOf(current)]!) > 1) {
           setCurrent(indexAt(position));
@@ -1078,6 +1095,7 @@ export function createSlider(
     stopCount: () => stops.length,
     stop: () => stopOf(current),
     slideOfStop: (n) => stops[n]!,
+    stopAt,
     loop,
     next,
     prev,

@@ -157,15 +157,6 @@
 .aero-slider__dot {
   cursor: pointer;
   flex-shrink: 0;
-  transition:
-    transform 0.2s ease-out,
-    opacity 0.2s ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aero-slider__dot {
-    transition: none;
-  }
 }
 
 /* === Vertical (ttb) === */

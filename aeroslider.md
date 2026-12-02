@@ -200,7 +200,15 @@ toggle.addEventListener("click", () => {
 
 - Container: `aero-slider--ready`, `--draggable`, `--dragging`, `--vertical`, `--free` (snap is not native), and `data-aero-alignment="start" | "center" | "end"`.
 - Slides: `aero-slider__slide` is added to each.
-- Dots: `aero-slider__dot--active`. With `maxDots`: `--edge`, `--near-edge`, `--hidden`.
+- Dots: `aero-slider__dot--active`. With `maxDots`: `--edge`, `--near-edge`, `--hidden`, and `--aero-dot-depth` on each dot, from -1 outside the window through 0 at its edge to 2 at full size, which slides with the track frame by frame. Each dot's `--aero-dot-progress` runs from 1 at rest on its position to 0 a position away, so a dot styled from it follows the swipe frame by frame. Size, colour (`color-mix()`), opacity or scale can each follow it alone:
+
+```css
+.aero-slider__dot::before {
+  opacity: calc(0.4 + 0.6 * var(--aero-dot-progress, 0));
+  background: color-mix(in srgb, black calc(var(--aero-dot-progress, 0) * 100%), silver);
+}
+```
+
 - Arrows: style `:disabled` for the end state.
 - Thumbnails: `aero-slider__thumb--active`.
 
