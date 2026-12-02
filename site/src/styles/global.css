@@ -939,21 +939,15 @@ body {
     var(--ink) calc(var(--aero-dot-progress, 0) * 100%),
     var(--line-strong)
   );
-  /* Grows with the swipe, untransitioned. The window's edge sizes below use transform, eased. */
   scale: calc(1 + 0.35 * var(--aero-dot-progress, 0));
-  transition: transform 0.2s ease-out;
 }
-/* With maxDots the library shrinks the buttons at the window's edges. Shrink the marks instead,
-   so those stay full-size targets too. */
-.aero-slider__dot--edge,
-.aero-slider__dot--near-edge {
+/* With maxDots the library shrinks the buttons at the window's edges by --aero-dot-depth. Shrink
+   the marks instead, so those stay full-size targets too. */
+.aero-slider__pagination-track .aero-slider__dot {
   transform: none;
 }
-.aero-slider__dot--edge::before {
-  transform: scale(0.6);
-}
-.aero-slider__dot--near-edge::before {
-  transform: scale(0.8);
+.aero-slider__pagination-track .aero-slider__dot::before {
+  transform: scale(clamp(0.4, 0.6 + 0.2 * var(--aero-dot-depth, 2), 1));
 }
 
 /* ── Slides ─────────────────────────────────────────────────────────────

@@ -522,6 +522,12 @@ export const controlStates: RefEntry[] = [
       "With <code>maxDots</code>: the outermost dot of the window when more dots lie beyond it. <code>aero-slider__dot--near-edge</code> marks the next one in, and <code>aero-slider__dot--hidden</code> the dots outside the window.",
   },
   {
+    extension: "scrollingDots",
+    name: "--aero-dot-depth",
+    description:
+      "With <code>maxDots</code>, set on each dot every scroll frame: how far inside the window it sits, from -1 outside it through 0 at its edge to 2 at full size. The library's CSS scales and fades dots by it, so the window's edges move with the swipe.",
+  },
+  {
     extension: "thumbnails",
     name: "aero-slider__thumb--active",
     description: "Set by <code>syncThumbnails</code> on the thumbnail of the current slide.",
