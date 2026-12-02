@@ -506,6 +506,11 @@ export const controlStates: RefEntry[] = [
     description: "The dot for the current position.",
   },
   {
+    name: "--aero-dot-progress",
+    description:
+      "Set on each dot as the track moves: 1 at rest on its position, falling to 0 a position or more away. Size or colour a dot from it to follow a swipe frame by frame.",
+  },
+  {
     name: ":disabled",
     description:
       "Set on <code>aero-slider__nav--prev</code> or <code>--next</code> when it cannot go further. Never with <code>loop</code>.",

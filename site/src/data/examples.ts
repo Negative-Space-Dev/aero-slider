@@ -221,13 +221,9 @@ const styledCss = `#styled .aero-slider__nav--prev,
   width: 6px;
   height: 6px;
   border-radius: 3px;
-  background: #2d3036;
-  transition: width 0.2s, background-color 0.2s;
-}
-/* The slider marks the current position's dot. */
-#styled .aero-slider__dot--active::before {
-  width: 20px;
-  background: #6aa5ff;
+  /* 1 on the current position's dot, falling to 0 a position away, frame by frame as it scrolls. */
+  width: calc(6px + 14px * var(--aero-dot-progress, 0));
+  background: color-mix(in srgb, #6aa5ff calc(var(--aero-dot-progress, 0) * 100%), #2d3036);
 }`;
 
 const products: DemoSlide[] = [
@@ -715,6 +711,7 @@ show(); // no slideChange fires for the starting slide`,
       "The viewport is <code>position: relative</code>, so arrows inside it can be placed with <code>position: absolute</code>.",
       "The slider sets <code>disabled</code> on an arrow that cannot go further, so <code>:disabled</code> styles the end state. With <code>loop</code> no arrow is ever disabled.",
       'The current dot gets <code>aero-slider__dot--active</code> and <code>aria-current="true"</code>.',
+      "Each dot's <code>--aero-dot-progress</code> is 1 while the track rests on its position and falls to 0 a position away. Sized from it, the dots grow and shrink with the swipe itself, with no transition to fall behind it.",
       "Small dots are hard to tap. Make the button at least 24px wide and draw the dot inside it with <code>::before</code>, as here.",
       'Every class the slider sets is listed under <a href="#api-states">States in the API</a>.',
     ],
