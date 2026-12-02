@@ -52,6 +52,7 @@ test.describe("twelve slides, three in view, two per move, at most five dots", (
   test("the window slides to keep the active dot in the middle", async ({ page }) => {
     await page.evaluate(() => window.sliders.s!.goTo(6));
     await expect.poll(() => dotSizes(page)).toBe("____enAne___");
+    await settled(page, "s"); // the window slides with the track, so read it at rest
     const offset = await page.evaluate(() => {
       const dots = document.querySelectorAll<HTMLElement>(
         "#s .aero-slider__pagination-track .aero-slider__dot"

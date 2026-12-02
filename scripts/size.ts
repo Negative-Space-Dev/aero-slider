@@ -1,4 +1,4 @@
-const JS_BUDGET = 9_750; // the full file: core and every extension
+const JS_BUDGET = 10_000; // the full file: core and every extension
 const CORE_JS_BUDGET = 7_500;
 const CSS_BUDGET = 1_500;
 

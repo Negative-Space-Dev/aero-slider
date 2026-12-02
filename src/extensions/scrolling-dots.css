@@ -21,29 +21,16 @@
   will-change: transform, opacity;
 }
 
+/* The slider moves the window and sets each dot's --aero-dot-depth every scroll frame, so neither
+   transitions: they follow the track itself. Depth -1 is outside the window, 0 its edge, 2 full size. */
 .aero-slider__pagination-track {
   display: flex;
   gap: inherit;
   align-items: center;
   transform: translateX(var(--track-offset, 0));
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.aero-slider__dot--hidden {
-  transform: scale(0.4);
-  opacity: 0;
-}
-
-.aero-slider__dot--edge {
-  transform: scale(0.6);
-}
-
-.aero-slider__dot--near-edge {
-  transform: scale(0.8);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aero-slider__pagination-track {
-    transition: none;
-  }
+.aero-slider__pagination-track .aero-slider__dot {
+  transform: scale(clamp(0.4, 0.6 + 0.2 * var(--aero-dot-depth, 2), 1));
+  opacity: clamp(0, 1 + var(--aero-dot-depth, 2), 1);
 }

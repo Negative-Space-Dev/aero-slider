@@ -103,6 +103,7 @@ function createPagination(
   function follow(position: number): void {
     const at = core.stopAt(position);
     const count = dots.length;
+    dotWindow?.follow(dots, at);
     dots.forEach((dot, i) => {
       const distance = Math.abs(i - at);
       // On a loop the last dot leads back to the first. Without one, no dot is a stop from both.

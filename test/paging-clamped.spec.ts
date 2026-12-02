@@ -117,18 +117,22 @@ test("scrolling dots slide in stop positions", async ({ page }) => {
   await expect(page.locator("#s .aero-slider__dot:visible")).toHaveCount(10);
   await page.evaluate(() => window.sliders.s!.goTo(11, { instant: true }));
   expect(await activeDot(page)).toBe(9);
-  const sizes = await page.evaluate(() =>
-    Array.from(document.querySelectorAll("#s .aero-slider__pagination-track > *"), (dot) =>
-      dot.className.replace(/aero-slider__dot\s*/, "").trim()
-    )
-  );
-  expect(sizes.slice(5)).toEqual([
-    "aero-slider__dot--edge",
-    "aero-slider__dot--near-edge",
-    "",
-    "",
-    "aero-slider__dot--active",
-  ]);
+  // The window follows the track's scroll, a frame after the jump.
+  const sizes = () =>
+    page.evaluate(() =>
+      Array.from(document.querySelectorAll("#s .aero-slider__pagination-track > *"), (dot) =>
+        dot.className.replace(/aero-slider__dot\s*/, "").trim()
+      ).slice(5)
+    );
+  await expect
+    .poll(sizes)
+    .toEqual([
+      "aero-slider__dot--edge",
+      "aero-slider__dot--near-edge",
+      "",
+      "",
+      "aero-slider__dot--active",
+    ]);
 });
 
 test("a resize keeps a requested slide that shares the last stop", async ({ page }) => {

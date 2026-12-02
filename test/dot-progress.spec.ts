@@ -75,3 +75,24 @@ test("on a loop, the way from the last slide to the first shares their dots", as
   });
   await expect.poll(() => progress(page)).toEqual([0.5, 0, 0, 0, 0.5]);
 });
+
+test("with maxDots, the window slides and its edges size with the track", async ({ page }) => {
+  await mount(page, slider("s", 12));
+  await create(page, "s", { maxDots: 5, snap: "none" });
+  await scrollTrack(page, 2700); // halfway from slide 4 to slide 5
+  const window = () =>
+    page.evaluate(() => {
+      const dots = [...document.querySelectorAll<HTMLElement>("#s .aero-slider__dot")];
+      const track = document.querySelector<HTMLElement>("#s .aero-slider__pagination-track")!;
+      const pitch = dots[1]!.offsetLeft - dots[0]!.offsetLeft;
+      return {
+        slid: -parseFloat(track.style.getPropertyValue("--track-offset")) / pitch,
+        depths: dots.map((dot) => Number(dot.style.getPropertyValue("--aero-dot-depth"))),
+      };
+    });
+  // The window starts 2.5 dots in, so dots 2 and 7 are each half outside it.
+  await expect.poll(window).toEqual({
+    slid: 2.5,
+    depths: [-1, -1, -0.5, 0.5, 1.5, 1.5, 0.5, -0.5, -1, -1, -1, -1],
+  });
+});
