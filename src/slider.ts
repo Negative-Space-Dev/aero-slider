@@ -1194,11 +1194,16 @@ export function createSlider(
   track.addEventListener(
     "touchstart",
     (event) => {
-      const target = event.target!;
+      const target = event.composedPath()[0]!;
       for (const touch of event.changedTouches) touches.add(touch.identifier);
       remeasureAfter = "input";
       for (const type of ["touchend", "touchcancel"]) {
-        target.addEventListener(type, onRelease, { once: true, passive: true, signal });
+        target.addEventListener(type, onRelease, {
+          capture: true,
+          once: true,
+          passive: true,
+          signal,
+        });
       }
     },
     { capture: true, passive: true, signal }

@@ -3,4 +3,4 @@
  * `document.activeElement` is the shadow host, never the element in the root that has focus.
  */
 export const activeElementIn = (node: Node): Element | null =>
-  (node.getRootNode() as Document | ShadowRoot).activeElement;
+  (node.getRootNode() as Document | ShadowRoot).activeElement ?? null;
