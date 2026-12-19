@@ -11,6 +11,7 @@ import type { Autoplay } from "./extensions/autoplay.ts";
 import type { DotWindow } from "./extensions/scrolling-dots.ts";
 
 import { CLONE_ATTR, SLIDE_INDEX_ATTR } from "./attributes.ts";
+import { activeElementIn, originOf } from "./dom.ts";
 
 export { CLONE_ATTR, SLIDE_INDEX_ATTR };
 const SLIDE_CLASS = "aero-slider__slide";
@@ -759,7 +760,7 @@ export function createSlider(
       if (!(move.buttons & 1)) return onUp(move);
       // Another slider (a parent or a child) captured this pointer for its own drag. Content that
       // holds it (a browser's implicit capture for pen) still drags this one.
-      const target = move.target as Element;
+      const target = originOf(move) as Element;
       if (
         target !== track &&
         target.matches?.(".aero-slider__track") &&
@@ -1194,7 +1195,7 @@ export function createSlider(
   addEventListener(
     "touchstart",
     (event) => {
-      const target = event.target as Node;
+      const target = originOf(event) as Node;
       if (!track.contains(target)) return;
       for (const touch of (event as TouchEvent).changedTouches) touches.add(touch.identifier);
       remeasureAfter = "input";
@@ -1231,7 +1232,7 @@ export function createSlider(
       requestAnimationFrame(() => {
         const index = slides.findIndex((slide) => slide.contains(target as Node));
         // Focus may have moved on during the frame; only the element that still has it counts.
-        if (index < 0 || pointerFocus || target !== document.activeElement) return;
+        if (index < 0 || pointerFocus || target !== activeElementIn(track)) return;
         const box = slides[index]!.getBoundingClientRect();
         const view = track.getBoundingClientRect();
         // A slide spans the track across its axis, so all four sides can be checked at once.

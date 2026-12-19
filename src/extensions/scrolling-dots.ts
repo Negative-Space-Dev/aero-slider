@@ -1,4 +1,5 @@
 import type { SliderCore } from "../slider.ts";
+import { activeElementIn } from "../dom.ts";
 
 // With maxDots set, the dots sit in a sliding track and only a window of them shows, iOS style.
 // The window slides, and the dots at its edges shrink, with the slider's own scroll, frame by frame.
@@ -71,7 +72,7 @@ export function scrollingDots(core: SliderCore) {
       });
       // A dot leaving the tab order hands focus to the current one, which must be focusable first:
       // End from the first dot lands on one that was outside the window a moment ago.
-      if (hidden.includes(document.activeElement as HTMLElement)) {
+      if (hidden.includes(activeElementIn(core.container) as HTMLElement)) {
         dots[current]!.focus({ preventScroll: true });
       }
       for (const dot of hidden) dot.inert = true;
