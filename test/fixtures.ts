@@ -96,13 +96,28 @@ window.resetFrames?.();
 export async function create(
   page: Page,
   id: string,
-  config?: Omit<SliderConfig, "scrollEasing">
+  config?: Omit<SliderConfig, "scrollEasing">,
+  shadowMode?: ShadowRootMode
 ): Promise<void> {
   await page.evaluate(
-    ([id, config]) => {
-      window.sliders[id] = window.createSlider(document.getElementById(id)!, config);
+    async ([id, config, shadowMode]) => {
+      const element = document.getElementById(id)!;
+      if (shadowMode) {
+        const host = document.createElement("div");
+        element.replaceWith(host);
+        const root = host.attachShadow({ mode: shadowMode });
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "/dist/aero-slider.min.css";
+        await new Promise<void>((resolve, reject) => {
+          link.onload = () => resolve();
+          link.onerror = reject;
+          root.append(link, element);
+        });
+      }
+      window.sliders[id] = window.createSlider(element, config);
     },
-    [id, config] as const
+    [id, config, shadowMode] as const
   );
 }
 
@@ -112,7 +127,7 @@ export async function create(
  */
 export async function settled(page: Page, id: string): Promise<void> {
   await page.evaluate(async (id) => {
-    const track = document.querySelector<HTMLElement>(`#${id} .aero-slider__track`)!;
+    const track = window.sliders[id]!.element.querySelector<HTMLElement>(".aero-slider__track")!;
     const position = () => track.scrollLeft + track.scrollTop;
     let last = position();
     let stillSince = performance.now();
@@ -182,7 +197,7 @@ export function failOnPageErrors(): void {
 /** `#id`'s current index and its track's scroll offset (scrollLeft + scrollTop). */
 export const state = (page: Page, id: string): Promise<{ index: number; position: number }> =>
   page.evaluate((id) => {
-    const track = document.querySelector<HTMLElement>(`#${id} .aero-slider__track`)!;
+    const track = window.sliders[id]!.element.querySelector<HTMLElement>(".aero-slider__track")!;
     return {
       index: window.sliders[id]!.currentIndex,
       position: track.scrollLeft + track.scrollTop,

@@ -98,49 +98,65 @@ test("snap: settle waits for a finger even when content stops its touchstart", a
   await touch.up();
 });
 
+const productCard = () =>
+  `<product-card style="width:100%;height:100%">
+    <template shadowrootmode="open"><div style="height:100%">Product</div></template>
+  </product-card>`;
+
 // The browser takes a panning finger over and sends pointercancel, but the finger is still down.
-test("snap: settle waits for a finger that panned the track and stays down", async ({ page }) => {
-  await mount(page, slider("s", 4, { style: "--aero-slide-gap:10px" }));
-  await create(page, "s", { loop: true, snap: "settle", scrollDuration: 300 });
-  await page.evaluate(() => window.sliders.s!.goTo(1, { instant: true }));
-  await settled(page, "s");
-  const start = await position(page);
-  const touch = await finger(page);
-  const box = (await page.locator("#s .aero-slider__track").boundingBox())!;
-  await page.mouse.move(box.x + 300, box.y + 60);
-  await page.mouse.wheel(120, 0);
-  await page.waitForFunction(
-    (start) => document.querySelector("#s .aero-slider__track")!.scrollLeft > start + 20,
-    start
-  );
-
-  const x = box.x + 400;
-  const y = box.y + 60;
-  await touch.down(x, y);
-  for (let i = 1; i <= 10; i++) {
-    await touch.move(x - i * 10, y);
-    await nextFrame(page);
-  }
-  await settled(page, "s");
-  const at = await position(page);
-  await page.waitForTimeout(700);
-  expectNear(await position(page), at);
-
-  await touch.up();
-  const offCentre = () =>
-    page.evaluate(() => {
-      const track = document.querySelector("#s .aero-slider__track")!;
-      const r = track.getBoundingClientRect();
-      const mid = r.left + r.width / 2;
-      return Math.min(
-        ...[...track.children].map((k) => {
-          const b = k.getBoundingClientRect();
-          return Math.abs(b.left + b.width / 2 - mid);
-        })
-      );
+for (const [layout, shadowMode, inner] of [
+  ["on the track"],
+  ["inside an open shadow root", "open"],
+  ["inside a closed shadow root", "closed"],
+  ["on a product card with a shadow root", undefined, productCard],
+  ["on a product card inside another shadow root", "open", productCard],
+] as const) {
+  test(`snap: settle waits for a finger held down after a pan ${layout}`, async ({ page }) => {
+    await mount(page, slider("s", 4, { style: "--aero-slide-gap:10px", inner }));
+    await create(page, "s", { loop: true, snap: "settle", scrollDuration: 300 }, shadowMode);
+    await page.evaluate(() => window.sliders.s!.goTo(1, { instant: true }));
+    await settled(page, "s");
+    const start = await position(page);
+    const touch = await finger(page);
+    const track = await page.evaluateHandle(
+      () => window.sliders.s!.element.querySelector<HTMLElement>(".aero-slider__track")!
+    );
+    const box = (await track.boundingBox())!;
+    await page.mouse.move(box.x + 300, box.y + 60);
+    await page.mouse.wheel(120, 0);
+    await page.waitForFunction(({ track, start }) => track.scrollLeft > start + 20, {
+      track,
+      start,
     });
-  await expect.poll(offCentre).toBeLessThan(1.5);
-});
+
+    const x = box.x + 400;
+    const y = box.y + 60;
+    await touch.down(x, y);
+    for (let i = 1; i <= 10; i++) {
+      await touch.move(x - i * 10, y);
+      await nextFrame(page);
+    }
+    await settled(page, "s");
+    const at = await position(page);
+    expect(at).toBeGreaterThan(start + 20);
+    await page.waitForTimeout(700);
+    expectNear(await position(page), at);
+
+    await touch.up();
+    const offCentre = () =>
+      track.evaluate((element) => {
+        const r = element.getBoundingClientRect();
+        const mid = r.left + r.width / 2;
+        return Math.min(
+          ...[...element.children].map((k) => {
+            const b = k.getBoundingClientRect();
+            return Math.abs(b.left + b.width / 2 - mid);
+          })
+        );
+      });
+    await expect.poll(offCentre).toBeLessThan(1.5);
+  });
+}
 
 // If the page detaches the touched slide, its touchend no longer reaches window.
 test("snap: settle still settles after a finger whose slide was removed lifts", async ({

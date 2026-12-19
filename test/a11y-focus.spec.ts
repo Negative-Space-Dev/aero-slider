@@ -1,12 +1,13 @@
-import { type Page, create, expect, mount, settled, slider, test } from "./fixtures";
-import { state } from "./helpers/state";
+import { type Page, create, expect, mount, settled, slider, state, test } from "./fixtures";
 
-for (const key of ["Enter", " "]) {
-  test(`${key === " " ? "Space" : key} on a nav button that disables hands focus to the other`, async ({
+for (const [key, shadowMode] of [["Enter"], [" "], ["Enter", "open"]] as const) {
+  const name = key === " " ? "Space" : key;
+  const layout = shadowMode ? " in a shadow root" : "";
+  test(`${name} on a nav button that disables hands focus to the other${layout}`, async ({
     page,
   }) => {
     await mount(page, slider("s", 3, { dots: false }));
-    await create(page, "s");
+    await create(page, "s", {}, shadowMode);
     const prev = page.getByRole("button", { name: "Previous" });
     const next = page.getByRole("button", { name: "Next" });
 
