@@ -1,12 +1,13 @@
-import { type Page, create, expect, mount, settled, slider, test } from "./fixtures";
-import { state } from "./helpers/state";
+import { type Page, create, expect, mount, settled, slider, state, test } from "./fixtures";
 
-for (const key of ["Enter", " "]) {
-  test(`${key === " " ? "Space" : key} on a nav button that disables hands focus to the other`, async ({
+for (const [key, shadowMode] of [["Enter"], [" "], ["Enter", "open"]] as const) {
+  const name = key === " " ? "Space" : key;
+  const layout = shadowMode ? " in a shadow root" : "";
+  test(`${name} on a nav button that disables hands focus to the other${layout}`, async ({
     page,
   }) => {
     await mount(page, slider("s", 3, { dots: false }));
-    await create(page, "s");
+    await create(page, "s", {}, shadowMode);
     const prev = page.getByRole("button", { name: "Previous" });
     const next = page.getByRole("button", { name: "Next" });
 
@@ -103,27 +104,29 @@ test("a focus ring inside a slide draws inside its box, unless the page says oth
 const linked = (i: number) => `<div><a href="#s${i}" id="l${i}">link ${i}</a></div>`;
 const fullyShown = (page: Page, i: number) =>
   page.evaluate((i) => {
-    const slide = document
-      .querySelector(`#s [data-aero-slider-index="${i}"]`)!
-      .getBoundingClientRect();
-    const track = document.querySelector("#s .aero-slider__track")!.getBoundingClientRect();
+    const root = window.sliders.s!.element;
+    const slide = root.querySelector(`[data-aero-slider-index="${i}"]`)!.getBoundingClientRect();
+    const track = root.querySelector(".aero-slider__track")!.getBoundingClientRect();
     return slide.left >= track.left - 1 && slide.right <= track.right + 1;
   }, i);
 
-test("tabbing into a partly shown slide brings it into view", async ({ page }) => {
-  await mount(
-    page,
-    `<button id="before">before</button>${slider("s", 4, { inner: linked, nav: false, dots: false, style: "--aero-slides-per-view:1.5" })}`
-  );
-  await create(page, "s");
-  expect(await fullyShown(page, 1)).toBe(false);
-  await page.locator("#before").focus();
-  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
-  await expect(page.locator("#l1")).toBeFocused();
-  await expect.poll(() => state(page, "s").then((s) => s.index)).toBe(1);
-  await settled(page, "s");
-  expect(await fullyShown(page, 1)).toBe(true);
-});
+for (const shadowMode of [undefined, "open"] as const) {
+  const layout = shadowMode ? " in a shadow root" : "";
+  test(`tabbing into a partly shown slide brings it into view${layout}`, async ({ page }) => {
+    await mount(
+      page,
+      `<button id="before">before</button>${slider("s", 4, { inner: linked, nav: false, dots: false, style: "--aero-slides-per-view:1.5" })}`
+    );
+    await create(page, "s", {}, shadowMode);
+    expect(await fullyShown(page, 1)).toBe(false);
+    await page.locator("#before").focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+    await expect(page.locator("#l1")).toBeFocused();
+    await expect.poll(() => state(page, "s").then((s) => s.index)).toBe(1);
+    await settled(page, "s");
+    expect(await fullyShown(page, 1)).toBe(true);
+  });
+}
 
 test("tabbing to a hidden slide still lands it in view", async ({ page }) => {
   await mount(page, slider("s", 4, { inner: linked, nav: false, dots: false }));

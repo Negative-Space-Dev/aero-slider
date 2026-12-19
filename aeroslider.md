@@ -14,6 +14,8 @@ const slider = createSlider(element, { loop: true });
 
 No bundler: load `dist/aero-slider.min.css` and `dist/aero-slider.min.js` (`type="module"`), then call `window.AeroSlider.createSlider`. That full file has every extension. The package import sets no global.
 
+In a web component, load the slider stylesheet inside the shadow root that contains the slider. Use `root.querySelector(".aero-slider")` to find the container, where `root` is that shadow root.
+
 ## Extensions
 
 The core has slides, arrows, dots, keyboard, drag, snapping and events. Everything else is an extension:

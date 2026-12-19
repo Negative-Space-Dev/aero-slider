@@ -1,4 +1,5 @@
 import type { SliderCore } from "./slider.ts";
+import { activeElementIn } from "./dom.ts";
 import type { DotWindow } from "./extensions/scrolling-dots.ts";
 
 // ── Prev / next buttons ────────────────────────────────────────────────
@@ -28,7 +29,7 @@ export function navigation(core: SliderCore) {
         if (!button || !off[i]) return;
         // A focused button that disables would drop focus to the page. The page may have been
         // scrolled away since the click, so the hand-over must not scroll it back.
-        if (button === document.activeElement) {
+        if (button === activeElementIn(button)) {
           ((!off[1 - i] && buttons[1 - i]) || container).focus({ preventScroll: true });
         }
         button.disabled = true;
@@ -70,7 +71,7 @@ function createPagination(
 
   function build(): void {
     // Rebuilding removes the dot that has focus, which would drop a keyboard user on the page.
-    const focused = dots.indexOf(document.activeElement as HTMLElement);
+    const focused = dots.indexOf(activeElementIn(box) as HTMLElement);
     clear();
     const count = core.stopCount();
     const holder = new DocumentFragment();
