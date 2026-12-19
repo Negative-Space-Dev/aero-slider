@@ -4,10 +4,3 @@
  */
 export const activeElementIn = (node: Node): Element | null =>
   (node.getRootNode() as Document | ShadowRoot).activeElement;
-
-/**
- * The element an event started on. A listener on `window` sees an event from inside a shadow root
- * as coming from the shadow host.
- */
-export const originOf = (event: Event): EventTarget | null =>
-  event.composedPath()[0] ?? event.target;
