@@ -89,7 +89,10 @@ const steps = [
   },
   {
     title: "Create it",
-    text: "Pass the container and any options. It returns the slider instance, which is also stored on the element as <code>element.aeroSlider</code>.",
+    text: [
+      "Pass the container and any options. The slider instance is also available as <code>element.aeroSlider</code>.",
+      'Inside a web component, load the stylesheet in the same shadow root as the slider. Pass <code>root.querySelector(".aero-slider")</code> to <code>createSlider()</code>, where <code>root</code> is the shadow root.',
+    ],
     tabs: create,
   },
 ];

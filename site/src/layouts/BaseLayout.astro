@@ -1,5 +1,6 @@
 ---
 import "aero-slider/slider.css";
+import pkg from "../../../package.json";
 import "../styles/global.css";
 import manropeUrl from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
 import soraUrl from "@fontsource-variable/sora/files/sora-latin-wght-normal.woff2?url";
@@ -14,7 +15,7 @@ interface Props {
 const { 
   title,
   description = "A lightweight, CSS-first slider library for the modern web.",
-  image = "/og-image.png"
+  image = `/og-image.png?v=${pkg.version}`
 } = Astro.props;
 ---
 

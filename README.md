@@ -72,6 +72,8 @@ const teardown = AeroSlider.syncThumbnails(main, thumbs);
 
 The bundler entry (`import ... from "aero-slider"`) sets no global, so bundlers can drop what you don't import.
 
+In a web component, load the slider stylesheet inside the shadow root that contains the slider. Use `root.querySelector(".aero-slider")` to find the container, where `root` is that shadow root.
+
 ## Working with AI agents
 
 [aeroslider.md](aeroslider.md) is a compact guide for coding agents: the markup to write, the CSS variables, options, instance, events, how to extend the slider and the accessibility split. Point your agent at `node_modules/aero-slider/aeroslider.md` or at [aeroslider.com/aeroslider.md](https://aeroslider.com/aeroslider.md). It is also in every release zip, next to the JavaScript and CSS.
