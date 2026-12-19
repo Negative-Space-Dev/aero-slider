@@ -23,15 +23,20 @@ test.skip(
 /** One finger on the touch screen, driven through CDP so it can stay down and pan. */
 async function finger(page: Page) {
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: string, x?: number, y?: number) =>
+  const touch = (
+    type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
+    x?: number,
+    y?: number
+  ) =>
     cdp.send("Input.dispatchTouchEvent", {
-      type: type as "touchStart",
+      type,
       touchPoints: x === undefined ? [] : [{ x, y: y! }],
     });
   return {
     down: (x: number, y: number) => touch("touchStart", x, y),
     move: (x: number, y: number) => touch("touchMove", x, y),
     up: () => touch("touchEnd"),
+    cancel: () => touch("touchCancel"),
   };
 }
 
@@ -43,7 +48,7 @@ async function wheel(page: Page, deltaX: number): Promise<{ x: number; y: number
   await page.mouse.move(box.x + box.width / 2, box.y + 60);
   await page.mouse.wheel(deltaX, 0);
   await page.waitForFunction(
-    () => document.querySelector("#s .aero-slider__track")!.scrollLeft > 20
+    () => window.sliders.s!.element.querySelector(".aero-slider__track")!.scrollLeft > 20
   );
   return { x: box.x, y: box.y };
 }
@@ -159,20 +164,52 @@ for (const [layout, shadowMode, inner] of [
 }
 
 // If the page detaches the touched slide, its touchend no longer reaches window.
-test("snap: settle still settles after a finger whose slide was removed lifts", async ({
-  page,
-}) => {
-  await settleSlider(page);
-  const touch = await finger(page);
-  const box = (await page.locator("#s .aero-slider__track").boundingBox())!;
-  await touch.down(box.x + 300, box.y + 60);
-  await page.evaluate(() => {
-    document.querySelector('#s [data-aero-slider-index="0"]')!.remove();
-    window.sliders.s!.refresh();
-  });
-  await touch.up();
-  await settled(page, "s");
+for (const closedCard of [false, true]) {
+  const layout = closedCard ? " with a closed shadow root that stops touchend" : "";
+  test(`snap: settle resumes after removing a touched slide${layout}`, async ({ page }) => {
+    await settleSlider(page);
+    const slide = page.locator('#s [data-aero-slider-index="0"]');
+    if (closedCard) {
+      await slide.evaluate((element) => {
+        const card = document.createElement("product-card");
+        card.style.cssText = "width:100%;height:100%";
+        const child = document.createElement("div");
+        child.style.height = "100%";
+        child.addEventListener("touchend", (event) => event.stopPropagation());
+        card.attachShadow({ mode: "closed" }).append(child);
+        element.replaceChildren(card);
+      });
+    }
+    const touch = await finger(page);
+    const box = (await slide.boundingBox())!;
+    await touch.down(box.x + box.width / 2, box.y + box.height / 2);
+    await slide.evaluate((element) => element.remove());
+    await page.evaluate(() => window.sliders.s!.refresh());
+    await touch.up();
+    await settled(page, "s");
 
-  await wheel(page, 80);
-  await expect.poll(() => state(page, "s")).toEqual({ index: 0, position: 0 });
-});
+    await wheel(page, 80);
+    await expect.poll(() => state(page, "s")).toEqual({ index: 0, position: 0 });
+  });
+}
+
+for (const [event, release] of [
+  ["touchend", "up"],
+  ["touchcancel", "cancel"],
+] as const) {
+  test(`snap: settle resumes after ${event} when a card replaces the touched element`, async ({
+    page,
+  }) => {
+    await mount(page, slider("s", 4, { inner: productCard }));
+    await create(page, "s", { snap: "settle", scrollDuration: 300 }, "open");
+    const touch = await finger(page);
+    const content = page.locator("product-card div").first();
+    const box = (await content.boundingBox())!;
+    await touch.down(box.x + box.width / 2, box.y + box.height / 2);
+    await content.evaluate((element) => element.replaceWith("Updated product"));
+    await touch[release]();
+
+    await wheel(page, 80);
+    await expect.poll(() => state(page, "s")).toEqual({ index: 0, position: 0 });
+  });
+}
